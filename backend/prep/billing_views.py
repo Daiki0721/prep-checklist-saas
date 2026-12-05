@@ -63,6 +63,8 @@ class BillingStatusView(APIView):
 
 class CreateCheckoutSessionView(APIView):
     """Stripe Checkout Session（サブスクリプション）を作成してURLを返す"""
+    """Checkout Sessionを作成することで、フロントエンド側でStripeの決済画面にリダイレクトできるURLを取得する"""
+    """ """
 
     def post(self, request):
         if not settings.STRIPE_SECRET_KEY or not settings.STRIPE_PRO_PRICE_ID:
@@ -105,6 +107,8 @@ class CreateCheckoutSessionView(APIView):
 
 
 def _sync_subscription_from_stripe_sub(stripe_sub: dict, customer_id: str | None = None) -> Subscription:
+    """Stripeから送られてきたサブスクリプション情報をDBのSubscriptionモデルに同期する"""
+
     sub_id = stripe_sub.get("id")
     sub = None
     if sub_id:
@@ -113,15 +117,18 @@ def _sync_subscription_from_stripe_sub(stripe_sub: dict, customer_id: str | None
         sub = Subscription.objects.filter(stripe_customer_id=customer_id).order_by("-updated_at").first()
     if sub is None:
         sub = _get_or_create_default_subscription()
-
+    
+    """Stripeの顧客IDを反映する。もしcustomer_idが引数で渡されていればそれを使い、そうでなければstripe_subのcustomerフィールドを使う"""
     if customer_id:
         sub.stripe_customer_id = customer_id
     elif stripe_sub.get("customer"):
         sub.stripe_customer_id = stripe_sub["customer"]
 
+    """サブスクリプションIDを反映する。もしstripe_subにidがあればそれを使う"""
     if sub_id:
         sub.stripe_subscription_id = sub_id
 
+    """料金プラン(Price ID)を反映する。Stripeのサブスクリプション情報からitems.data[0].price.idを取得して反映する"""
     items_data = (stripe_sub.get("items") or {}).get("data") or []
     if items_data:
         price_info = items_data[0].get("price") or {}
@@ -141,7 +148,7 @@ def _sync_subscription_from_stripe_sub(stripe_sub: dict, customer_id: str | None
     sub.save()
     return sub
 
-
+"""Stripe の Webhook で受け取った請求書(invoice)イベントを PaymentTransaction モデルに記録するためのヘルパー関数"""
 def _record_invoice_transaction(
     event_id: str,
     invoice: dict,

@@ -105,6 +105,7 @@ class GeneratePrepSheetView(APIView):
         # リレーション（items）を含めた最新状態でシリアライズして返す
         #APIで使うためにシリアライザを通して返すことで、フロントエンド側での整合性を保つ
         sheet_with_items = PrepSheet.objects.prefetch_related("items").get(pk=sheet.pk)
+        #"items" は ChecklistItem 側の外部キーに設定された related_name="items" のこと
         return Response(
             PrepSheetSerializer(sheet_with_items).data,
             status=status.HTTP_201_CREATED,

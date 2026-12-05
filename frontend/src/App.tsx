@@ -6,6 +6,10 @@ import { PrepInputForm } from "./components/PrepInputForm";
 import { SAMPLE_RAW_NOTES } from "./data/mockPrepSheet";
 import type { ChecklistItem, PrepSheet } from "./types/prep";
 
+import { createCheckoutSession, fetchBillingStatus } from "./api/billingApi";
+import type { BillingStatusResponse } from "./types/billing";
+
+
 export function App() {
   const [currentSheetId, setCurrentSheetId] = useState<number | null>(null);
   const [title, setTitle] = useState<string>("Dinner Service Prep");
@@ -18,9 +22,16 @@ export function App() {
   const [isSavingNotes, setIsSavingNotes] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+            // App コンポーネント内で利用する例
+  const [billing, setBilling] = useState<BillingStatusResponse | null>(null);
+  const [isCheckoutLoading, setIsCheckoutLoading] = useState(false);
+  const [billingMessage, setBillingMessage] = useState<string | null>(null);
+
+
   // 直前にDBへ保存した organized_notes を記録し、変更がないときの無駄なPATCHを防ぐ
   const lastSavedNotesRef = useRef<string>("");
 
+  // 仕込みシートを state に反映する共通関数
   const applySheetToState = (sheet: PrepSheet) => {
     setCurrentSheetId(sheet.id);
     setTitle(sheet.title);
@@ -29,6 +40,17 @@ export function App() {
     lastSavedNotesRef.current = sheet.organized_notes;
     setItems(sheet.items);
   };
+
+  // Billing情報をロードする関数
+  const loadBilling = async () => {
+  try {
+    const data = await fetchBillingStatus();
+    setBilling(data);
+  } catch (err) {
+    console.error(err);
+    }
+  };
+
 
   // 初回表示時にDBから最新の仕込みシートを取得
   useEffect(() => {
@@ -62,6 +84,25 @@ export function App() {
     };
   }, []);
 
+  // 初回表示時にBilling情報をロードする
+  useEffect(() => {
+  loadBilling();
+
+  const params = new URLSearchParams(window.location.search);
+  const checkoutResult = params.get("checkout");
+  if (checkoutResult === "success") {
+    setBillingMessage("Checkout completed! Syncing your Pro subscription...");
+    // Webhook反映のタイミングを考慮して少し待ってから再取得
+    setTimeout(() => {
+      loadBilling();
+    }, 1500);
+    window.history.replaceState({}, "", window.location.pathname);
+  } else if (checkoutResult === "cancel") {
+    setBillingMessage("Checkout was canceled.");
+    window.history.replaceState({}, "", window.location.pathname);
+  }
+  }, []);
+
   // メモ入力 → AI生成 → DB保存
   const handleGenerate = async () => {
     if (!rawInput.trim() || isGenerating) return;
@@ -74,6 +115,7 @@ export function App() {
         title: title.trim() || undefined,
         raw_input: rawInput,
       });
+      // 生成された仕込みデータ（JSON）を setState で反映することで、OrganizedNotesCard と ChecklistSection に表示される
       applySheetToState(createdSheet);
     } catch (err) {
       setErrorMessage(
@@ -158,6 +200,20 @@ export function App() {
   const handleLoadSample = () => {
     setTitle("Dinner Service Prep");
     setRawInput(SAMPLE_RAW_NOTES);
+  };
+
+  const handleUpgradeClick = async () => {
+  setIsCheckoutLoading(true);
+  setBillingMessage(null);
+  try {
+    const { checkout_url } = await createCheckoutSession();
+    window.location.href = checkout_url;
+  } catch (err) {
+    setBillingMessage(
+      err instanceof Error ? err.message : "Could not start Stripe Checkout."
+    );
+    setIsCheckoutLoading(false);
+  }
   };
 
   return (

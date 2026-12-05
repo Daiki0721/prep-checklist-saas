@@ -8,6 +8,7 @@ import type { ChecklistItem, PrepSheet } from "./types/prep";
 
 import { createCheckoutSession, fetchBillingStatus } from "./api/billingApi";
 import type { BillingStatusResponse } from "./types/billing";
+import { BillingPanel } from "./components/BillingPanel";
 
 
 export function App() {
@@ -22,7 +23,6 @@ export function App() {
   const [isSavingNotes, setIsSavingNotes] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-            // App コンポーネント内で利用する例
   const [billing, setBilling] = useState<BillingStatusResponse | null>(null);
   const [isCheckoutLoading, setIsCheckoutLoading] = useState(false);
   const [billingMessage, setBillingMessage] = useState<string | null>(null);
@@ -257,7 +257,7 @@ export function App() {
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div className="lg:col-span-5">
+            <div className="lg:col-span-5 space-y-6">
               <PrepInputForm
                 title={title}
                 rawInput={rawInput}
@@ -266,6 +266,14 @@ export function App() {
                 onRawInputChange={setRawInput}
                 onGenerate={handleGenerate}
                 onLoadSample={handleLoadSample}
+              />
+
+              <BillingPanel
+              billing={billing}
+              isCheckoutLoading={isCheckoutLoading}
+              message={billingMessage}
+              onUpgrade={handleUpgradeClick}
+              onRefresh={loadBilling}
               />
             </div>
 

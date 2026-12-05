@@ -85,6 +85,7 @@ class GeneratePrepSheetView(APIView):
             )
 
             # bulk_create でチェックリスト項目をまとめてINSERT（DBへの往復回数を減らせる）
+            # ai_servide.GeneratedPrepResult.items より、ChecklistItemのインスタンスを作成してまとめて保存      
             item_instances = [
                 ChecklistItem(
                     prep_sheet=sheet,
@@ -98,9 +99,11 @@ class GeneratePrepSheetView(APIView):
                 )
                 for index, item in enumerate(ai_result.items, start=1)
             ]
+            # bulk_create でまとめてDBに保存
             ChecklistItem.objects.bulk_create(item_instances)
 
         # リレーション（items）を含めた最新状態でシリアライズして返す
+        #APIで使うためにシリアライザを通して返すことで、フロントエンド側での整合性を保つ
         sheet_with_items = PrepSheet.objects.prefetch_related("items").get(pk=sheet.pk)
         return Response(
             PrepSheetSerializer(sheet_with_items).data,

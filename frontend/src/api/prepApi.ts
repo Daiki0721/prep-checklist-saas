@@ -11,14 +11,14 @@ const API_BASE_URL =
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...init,
     headers: {
       "Content-Type": "application/json",
       ...(init?.headers ?? {}),
     },
-    ...init,
   });
 
-  // 204 No Content（DELETE成功時など）はボディが空なので null 相当で返す
+  // 204 No Content（DELETE成功時など）はボディが空なのでundefinedで返す
   if (response.status === 204) {
     return undefined as T;
   }

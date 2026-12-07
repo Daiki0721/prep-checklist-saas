@@ -35,6 +35,10 @@ DEBUG = os.environ.get("DJANGO_DEBUG", "True") == "True"
 allowed_hosts_raw = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 ALLOWED_HOSTS = [h.strip() for h in allowed_hosts_raw.split(",") if h.strip()]
 
+# google OAuth2 のクライアントIDを環境変数から取得
+GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+
+
 
 # Application definition
 INSTALLED_APPS = [
@@ -50,6 +54,8 @@ INSTALLED_APPS = [
     "corsheaders",
     # Local
     "prep",
+    # JWT 認証用のアプリを追加
+    "rest_framework_simplejwt",
 ]
 
 MIDDLEWARE = [
@@ -161,3 +167,13 @@ STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "").strip()
 STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "").strip()
 STRIPE_PRO_PRICE_ID = os.environ.get("STRIPE_PRO_PRICE_ID", "").strip()
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5173").rstrip("/")
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ),
+    # まだ全エンドポイントを強制ログインにする前に、必要に応じて個別ビューで IsAuthenticated を指定できるようにする
+    "DEFAULT_PERMISSION_CLASSES": (
+        "rest_framework.permissions.AllowAny",
+    ),
+}

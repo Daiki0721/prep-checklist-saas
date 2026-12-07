@@ -1,3 +1,4 @@
+// 金額・日時のフォーマット用ヘルパー
 export function formatAmount(amountCents: number, currency: string): string {
   const code = (currency || "usd").toUpperCase();
   // 日本円などゼロ小数通貨はそのまま、USD等は100で割る
@@ -15,7 +16,7 @@ export function formatAmount(amountCents: number, currency: string): string {
     return `${value} ${code}`;
   }
 }
-
+// ISO 8601形式の日時文字列をローカルタイムで表示する
 export function formatDateTime(isoString: string | null): string {
   if (!isoString) return "—";
   const date = new Date(isoString);

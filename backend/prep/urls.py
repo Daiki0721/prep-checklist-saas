@@ -11,6 +11,10 @@ from .billing_views import (
     StripeWebhookView,
 )
 
+from rest_framework_simplejwt.views import TokenRefreshView
+from .auth_views import CurrentUserView, GoogleLoginView
+
+
 
 urlpatterns = [
     path("prep-sheets/", PrepSheetListCreateView.as_view(), name="prep-sheet-list-create"),
@@ -24,4 +28,8 @@ urlpatterns = [
         name="billing-create-checkout-session",
     ),
     path("billing/webhook/", StripeWebhookView.as_view(), name="billing-webhook"),
+    # JWT 認証用のエンドポイント
+    path("auth/google/", GoogleLoginView.as_view(), name="auth-google"),
+    path("auth/refresh/", TokenRefreshView.as_view(), name="auth-token-refresh"),
+    path("auth/me/", CurrentUserView.as_view(), name="auth-me"),
 ]

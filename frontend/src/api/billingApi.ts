@@ -1,4 +1,5 @@
 import type { BillingStatusResponse } from "../types/billing";
+import { authFetch } from "./authClient";
 
 const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api"
@@ -16,7 +17,7 @@ export async function createCheckoutSession(): Promise<{
   checkout_url: string;
   session_id: string;
 }> {
-  const response = await fetch(`${API_BASE_URL}/billing/create-checkout-session/`, {
+  const response = await authFetch(`${API_BASE_URL}/billing/create-checkout-session/`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
